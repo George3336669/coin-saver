@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <!-- iOS PWA 原生体验配置 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="实况攒金" />
+  <meta name="theme-color" content="#0a0e17" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>实况攒金 · 防剁手助手</title>
+  <style>
+    :root {
+      --bg-main: #0a0e17;
+      --bg-card: #131a29;
+      --bg-card-elevated: #1a2336;
+      --border-glass: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(245, 196, 81, 0.3);
+      --gold: #f5c451;
+      --gold-dim: rgba(245, 196, 81, 0.16);
+      --gold-glow: rgba(245, 196, 81, 0.45);
+      --green: #00e5a3;
+      --green-dim: rgba(0, 229, 163, 0.15);
+      --red: #ff4d6d;
+      --red-dim: rgba(255, 77, 109, 0.16);
+      --cyan: #38bdf8;
+      --text-primary: #f3f6fc;
+      --text-secondary: #8c9bb3;
+      --text-muted: #5a677d;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 背景氛围光 */
+    body::before {
+      content: "";
+      position: fixed;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120vw;
+      height: 320px;
+      background: radial-gradient(ellipse at center, rgba(245, 196, 81, 0.12) 0%, rgba(10, 14, 23, 0) 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 主容器 */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      padding-top: calc(var(--safe-top) + 12px);
+      padding-bottom: calc(var(--safe-bottom) + 92px);
+      padding-left: 16px;
+      padding-right: 16px;
+      min-height: 100vh;
+    }
+
+    /* 顶部栏 */
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .coin-emblem {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ffe28a 0%, #f5c451 55%, #b87e14 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(245, 196, 81, 0.35);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .coin-emblem::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+    }
+
+    .brand-text h1 {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      line-height: 1.2;
+    }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 3px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--gold-dim);
+      color: var(--gold);
+      border: 1px solid var(--border-gold);
+    }
+
+    .streak-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(0, 229, 163, 0.1);
+      border: 1px solid rgba(0, 229, 163, 0.25);
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .streak-pill.broken {
+      background: var(--red-dim);
+      border-color: rgba(255, 77, 109, 0.3);
+      color: var(--red);
+    }
+
+    /* 通用玻璃卡片 */
+    .card {
+      background: linear-gradient(180deg, rgba(23, 32, 50, 0.92) 0%, rgba(19, 26, 41, 0.96) 100%);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .card-gold {
+      border-color: var(--border-gold);
+      background: linear-gradient(160deg, rgba(35, 36, 48, 0.95) 0%, rgba(19, 26, 41, 0.98) 65%);
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* 页面切换 */
+    .tab-page {
+      display: none;
+      animation: fadeSlideIn 0.24s ease;
+    }
+
+    .tab-page.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 核心余额展示 */
+    .hero-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hero-balance-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 6px 0 14px;
+    }
+
+    .hero-balance {
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 24px rgba(245, 196, 81, 0.28);
+      line-height: 1.05;
+    }
+
+    .hero-unit {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .delta-chip {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+    .delta-chip.pos { background: var(--green-dim); color: var(--green); }
+    .delta-chip.neg { background: var(--red-dim); color: var(--red); }
+    .delta-chip.zero { background: rgba(255,255,255,0.07); color: var(--text-secondary); }
+
+    /* 双里程碑进度条 */
+    .milestone-wrap {
+      margin: 14px 0 16px;
+    }
+
+    .progress-track {
+      position: relative;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: visible;
+      margin: 26px 0 22px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #d99b26 0%, #f5c451 60%, #00e5a3 100%);
+      box-shadow: 0 0 14px rgba(245, 196, 81, 0.45);
+      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      width: 0%;
+    }
+
+    .milestone-node {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+    }
+
+    .milestone-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #1a2336;
+      border: 2.5px solid var(--gold);
+      box-shadow: 0 0 10px rgba(245, 196, 81, 0.6);
+      transition: all 0.3s ease;
+    }
+
+    .milestone-node.reached .milestone-dot {
+      background: var(--green);
+      border-color: #ffffff;
+      box-shadow: 0 0 14px rgba(0, 229, 163, 0.85);
+    }
+
+    .milestone-tag-top {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      color: var(--gold);
+      background: rgba(19, 26, 41, 0.9);
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(245, 196, 81, 0.25);
+    }
+
+    .milestone-node.is-7w .milestone-tag-top {
+      left: auto;
+      right: -8px;
+      transform: none;
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .milestone-node.is-7w .milestone-dot {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+    }
+
+    .milestone-tag-bottom {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .milestone-node.is-7w .milestone-tag-bottom {
+      left: auto;
+      right: -6px;
+      transform: none;
+    }
+
+    /* 双目标差距与ETA卡片 */
+    .target-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .target-box {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .target-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .target-remain {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 4px;
+    }
+
+    .target-eta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .target-eta strong {
+      color: var(--text-primary);
+    }
+
+    .target-eta.warn {
+      color: var(--red);
+    }
+
+    .target-eta.done {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    /* 操作按钮组 */
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #ffe07d 0%, #f5c451 55%, #e09f24 100%);
+      color: #161105;
+      box-shadow: 0 8px 22px rgba(245, 196, 81, 0.32);
+    }
+
+    .btn-danger-outline {
+      background: linear-gradient(135deg, rgba(255, 77, 109, 0.18) 0%, rgba(255, 77, 109, 0.08) 100%);
+      color: #ff7b93;
+      border: 1px solid rgba(255, 77, 109, 0.38);
+      box-shadow: 0 6px 18px rgba(255, 77, 109, 0.12);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #22f5b8 0%, #00c98d 100%);
+      color: #041d15;
+      box-shadow: 0 8px 22px rgba(0, 229, 163, 0.32);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-primary);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-sm {
+      padding: 9px 12px;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+    }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    /* 荣誉小条 */
+    .honor-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(0, 229, 163, 0.07);
+      border: 1px solid rgba(0, 229, 163, 0.2);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .honor-banner strong {
+      color: var(--green);
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 统计卡片 2x2 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .text-green { color: var(--green); }
+    .text-red { color: var(--red); }
+    .text-gold { color: var(--gold); }
+
+    /* 图表控件 */
+    .chart-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 3px;
+      border-radius: 10px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--bg-card-elevated);
+      color: var(--gold);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .toggle-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .toggle-switch {
+      width: 34px;
+      height: 19px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      position: relative;
+      transition: background 0.2s;
+    }
+
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+    }
+
+    .toggle-inline input { display: none; }
+    .toggle-inline input:checked + .toggle-switch {
+      background: var(--gold);
+    }
+    .toggle-inline input:checked + .toggle-switch::after {
+      transform: translateX(15px);
+    }
+
+    .chart-box {
+      width: 100%;
+      position: relative;
+    }
+
+    .chart-tooltip {
+      min-height: 22px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* 历史记录列表 */
+    .record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .record-item {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .record-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .record-date-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .record-date {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .record-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+
+    .record-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .record-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .record-total {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .record-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .icon-btn:active { color: var(--text-primary); }
+    .icon-btn.del { color: rgba(255, 77, 109, 0.8); }
+
+    /* 备份与折叠教程 */
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .backup-textarea {
+      width: 100%;
+      min-height: 74px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      padding: 10px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      resize: vertical;
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    .backup-textarea:focus {
+      border-color: var(--gold);
+    }
+
+    details.guide-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    details.guide-card summary {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.guide-card summary::-webkit-details-marker { display: none; }
+
+    .guide-steps {
+      margin-top: 12px;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    .guide-steps li { margin-bottom: 4px; }
+
+    /* 底部导航栏 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(13, 18, 30, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border-glass);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .bottom-nav-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      height: 62px;
+    }
+
+    .nav-item {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .nav-item.active {
+      color: var(--gold);
+    }
+
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    /* iOS Bottom Sheet 抽屉 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 13, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .bottom-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: #141c2e;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 12px 18px calc(var(--safe-bottom) + 20px);
+      animation: sheetUp 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      margin: 0 auto 14px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 700;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .form-input:focus {
+      border-color: var(--gold);
+    }
+
+    .live-diff-bar {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tag-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag-chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+
+    .tag-chip.active {
+      background: var(--gold-dim);
+      color: var(--gold);
+      border-color: var(--border-gold);
+    }
+
+    /* 全屏手痒冷静室 */
+    .calm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: radial-gradient(circle at top, #271322 0%, #0a0e17 65%);
+      display: none;
+      flex-direction: column;
+      padding: calc(var(--safe-top) + 16px) 18px calc(var(--safe-bottom) + 20px);
+      overflow-y: auto;
+    }
+
+    .calm-overlay.open {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .calm-inner {
+      max-width: 460px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .calm-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .calm-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: #ff7b93;
+    }
+
+    .close-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .quick-spend-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .spend-chip {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+      border-radius: 10px;
+      padding: 10px 4px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .spend-chip.active {
+      background: var(--red-dim);
+      border-color: var(--red);
+      color: #ff8ea2;
+    }
+
+    .shock-box {
+      background: rgba(255, 77, 109, 0.12);
+      border: 1px solid rgba(255, 77, 109, 0.4);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin: 14px 0;
+      text-align: center;
+    }
+
+    .shock-big {
+      font-size: 20px;
+      font-weight: 900;
+      color: #ff6b86;
+      line-height: 1.45;
+    }
+
+    .shock-sub {
+      font-size: 12px;
+      color: #ffb4c2;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .timer-ring-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 12px 0;
+    }
+
+    .timer-circle {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 77, 109, 0.25);
+      border-top-color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 10px;
+    }
+
+    .quote-box {
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 3px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    /* 自定义确认弹窗 */
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .dialog-backdrop.open { display: flex; }
+
+    .dialog-box {
+      width: 100%;
+      max-width: 340px;
+      background: #182236;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .dialog-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .dialog-msg {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin-bottom: 18px;
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 16px);
+      left: 50%;
+      transform: translate(-50%, -20px);
+      z-index: 300;
+      background: rgba(20, 29, 46, 0.96);
+      border: 1px solid var(--border-gold);
+      color: var(--text-primary);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* 粒子特效画布 */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 250;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas"></canvas>
+  <div id="toast" class="toast"></div>
+
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="top-header">
+      <div class="brand-group">
+        <div class="coin-emblem" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="#2d1e00" stroke-width="2.2"/>
+            <path d="M12 7.5L13.6 10.6L17 11.1L14.5 13.5L15.1 16.9L12 15.2L8.9 16.9L9.5 13.5L7 11.1L10.4 10.6L12 7.5Z" fill="#2d1e00"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>实况攒金助手</h1>
+          <span id="rankBadge" class="rank-badge">青训新秀</span>
+        </div>
+      </div>
+      <div id="streakPill" class="streak-pill">🔥 连续 0 天未花</div>
+    </header>
+
+    <!-- ==================== TAB 1: 总览与目标 ==================== -->
+    <main id="page-overview" class="tab-page active">
+      <section class="card card-gold">
+        <div class="hero-label">
+          <span>当前持有金币</span>
+          <span id="lastUpdateText">暂无记录</span>
+        </div>
+        <div class="hero-balance-row">
+          <div id="heroBalance" class="hero-balance">0</div>
+          <span class="hero-unit">金币</span>
+          <span id="heroLastDelta" class="delta-chip zero">--</span>
+        </div>
+
+        <!-- 双里程碑进度条 -->
+        <div class="milestone-wrap">
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+            <!-- 50,000 节点 (50000 / 70000 = 71.43%) -->
+            <div id="node5w" class="milestone-node" style="left: 71.43%;">
+              <div class="milestone-tag-top">5w 保底线</div>
+              <div class="milestone-dot"></div>
+              <div class="milestone-tag-bottom">50,000</div>
+            </div>
+            <!-- 70,000 节点 -->
+            <div id="node7w" class="milestone-node is-7w" style="left: 100%;">
+              <div class="milestone-tag-top">7w 毕业线</div>
+              <div class="milestone-dot"></div>
+              <div class="milestone-tag-bottom">70,000</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 双目标差距与智能 ETA -->
+        <div class="target-grid">
+          <div class="target-box">
+            <div class="target-box-head">
+              <span class="text-gold">🎯 5w 保底目标</span>
+              <span id="pct5w" class="section-sub">0%</span>
+            </div>
+            <div id="rem5w" class="target-remain">差 50,000</div>
+            <div id="eta5w" class="target-eta">记录2天以上开启预测</div>
+          </div>
+          <div class="target-box">
+            <div class="target-box-head">
+              <span style="color: var(--cyan);">👑 7w 毕业目标</span>
+              <span id="pct7w" class="section-sub">0%</span>
+            </div>
+            <div id="rem7w" class="target-remain">差 70,000</div>
+            <div id="eta7w" class="target-eta">记录2天以上开启预测</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 核心快捷按钮 -->
+      <div class="action-stack">
+        <button id="btnOpenRecord" class="btn btn-gold" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          记录今日金币
+        </button>
+        <button id="btnOpenCalm" class="btn btn-danger-outline" type="button">
+          🛑 手痒想抽卡？点我冷静一下
+        </button>
+      </div>
+
+      <!-- 防剁手荣誉条 -->
+      <div class="honor-banner">
+        <span>🛡️ 冷静室累计帮你省下</span>
+        <span><strong id="homeSavedCoins">0</strong> 金币（忍住 <strong id="homeResistCount">0</strong> 次）</span>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 2: 趋势统计 ==================== -->
+    <main id="page-stats" class="tab-page">
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">日均金币增长</div>
+          <div id="statDailyAvg" class="stat-val text-gold">--</div>
+          <div id="statDailySub" class="stat-sub">需要至少2天跨度</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">周均金币增长</div>
+          <div id="statWeeklyAvg" class="stat-val text-gold">--</div>
+          <div class="stat-sub">按日均 × 7 估算</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">近30天累计增长</div>
+          <div id="statMonthNet" class="stat-val">--</div>
+          <div id="statMonthSub" class="stat-sub">最近30日历天净增</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">防剁手累计省下</div>
+          <div id="statSavedTotal" class="stat-val text-green">0</div>
+          <div id="statSavedCount" class="stat-sub">成功忍住 0 次</div>
+        </div>
+      </section>
+
+      <!-- 折线趋势图 -->
+      <section class="card">
+        <div class="section-title">
+          <span>📈 金币增长趋势</span>
+          <label class="toggle-inline">
+            <input type="checkbox" id="toggleTargetLines" />
+            <span class="toggle-switch"></span>
+            <span>目标线</span>
+          </label>
+        </div>
+        <div class="chart-controls">
+          <div class="seg-group" id="rangeSeg">
+            <button type="button" class="seg-btn active" data-range="7">近7天</button>
+            <button type="button" class="seg-btn" data-range="30">近30天</button>
+            <button type="button" class="seg-btn" data-range="all">全部</button>
+          </div>
+        </div>
+        <div id="lineTooltip" class="chart-tooltip">点击曲线节点查看当日详情</div>
+        <div id="lineChartWrap" class="chart-box"></div>
+      </section>
+
+      <!-- 每周柱状图 -->
+      <section class="card">
+        <div class="section-title">
+          <span>📊 每周攒金对比</span>
+          <span class="section-sub">绿攒红花</span>
+        </div>
+        <div id="weeklyChartWrap" class="chart-box"></div>
+      </section>
+    </main>
+
+    <!-- ==================== TAB 3: 记录与备份 ==================== -->
+    <main id="page-history" class="tab-page">
+      <section class="card">
+        <div class="section-title">
+          <span>⚡ 快速体验与管理</span>
+        </div>
+        <div class="btn-row-2">
+          <button id="btnLoadDemo" class="btn btn-secondary btn-sm" type="button">载入30天模拟数据</button>
+          <button id="btnClearAll" class="btn btn-danger-outline btn-sm" type="button">清空所有数据</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <span>📝 历史打卡明细</span>
+          <span id="recordCountLabel" class="section-sub">0 条记录</span>
+        </div>
+        <div id="recordList" class="record-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <span>💾 数据防丢备份（推荐定期备份）</span>
+        </div>
+        <div class="btn-row-2">
+          <button id="btnExportJson" class="btn btn-secondary btn-sm" type="button">导出 JSON 文件</button>
+          <button id="btnCopyBackup" class="btn btn-secondary btn-sm" type="button">复制备份码</button>
+        </div>
+        <textarea id="backupInput" class="backup-textarea" placeholder="在此粘贴备份码（JSON），然后点击下方恢复按钮..."></textarea>
+        <button id="btnRestoreBackup" class="btn btn-gold btn-sm" type="button">从备份码恢复数据</button>
+      </section>
+
+      <details class="guide-card">
+        <summary>
+          <span>📱 iOS 免自签添加到桌面教程</span>
+          <span>展开 ▾</span>
+        </summary>
+        <ol class="guide-steps">
+          <li>在 iPhone 上使用 <strong>Safari 浏览器</strong> 打开本页面。</li>
+          <li>点击底部工具栏中间的 <strong>「分享」按钮</strong>（方框带向上箭头）。</li>
+          <li>向下滑动菜单，点击 <strong>「添加到主屏幕」</strong>。</li>
+          <li>点击右上角 <strong>「添加」</strong>，即可在桌面像原生 App 一样全屏秒开，无需证书与自签！</li>
+          <li>数据保存在本机浏览器本地存储中，建议每隔一段时间使用上方「复制备份码」存到备忘录防丢。</li>
+        </ol>
+      </details>
+    </main>
+  </div>
+
+  <!-- 底部固定导航 -->
+  <nav class="bottom-nav" aria-label="主导航">
+    <div class="bottom-nav-inner">
+      <button class="nav-item active" data-tab="overview" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>总览与目标</span>
+      </button>
+      <button class="nav-item" data-tab="stats" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>趋势统计</span>
+      </button>
+      <button class="nav-item" data-tab="history" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>记录与备份</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 底部抽屉：记录今日金币 -->
+  <div id="recordModal" class="modal-backdrop">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <span id="sheetTitleText">记录今日金币</span>
+        <button id="btnCloseRecord" class="close-pill" type="button">关闭</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="inputDate">日期（同日记录将自动覆盖更新）</label>
+        <input id="inputDate" class="form-input" type="date" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="inputCoins">当前总金币数</label>
+        <input id="inputCoins" class="form-input" type="number" inputmode="numeric" min="0" step="1" placeholder="例如：18500" />
+        <div class="live-diff-bar">
+          <span>相比上一次记录：</span>
+          <strong id="liveDiffPreview" class="text-gold">--</strong>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">来源标签（可选）</label>
+        <div id="tagChips" class="tag-chips">
+          <button type="button" class="tag-chip active" data-tag="每日签到">每日签到</button>
+          <button type="button" class="tag-chip" data-tag="活动奖励">活动奖励</button>
+          <button type="button" class="tag-chip" data-tag="排位/天梯">排位/天梯</button>
+          <button type="button" class="tag-chip" data-tag="补偿福利">补偿福利</button>
+          <button type="button" class="tag-chip" data-tag="手痒抽卡">手痒抽卡</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="inputNote">备注（可选）</label>
+        <input id="inputNote" class="form-input" type="text" maxlength="40" placeholder="例如：忍住了没抽本周精选" style="font-size:14px; font-weight:500;" />
+      </div>
+      <button id="btnSaveRecord" class="btn btn-gold" type="button">保存打卡</button>
+    </div>
+  </div>
+
+  <!-- 全屏防剁手：手痒冷静室 -->
+  <div id="calmOverlay" class="calm-overlay">
+    <div class="calm-inner">
+      <div class="calm-header">
+        <div class="calm-title">🛑 手痒冷静室</div>
+        <button id="btnCloseCalm" class="close-pill" type="button">退出</button>
+      </div>
+
+      <div class="form-label">你刚才打算花多少金币？</div>
+      <div class="quick-spend-grid" id="spendChips">
+        <button type="button" class="spend-chip active" data-val="900">900</button>
+        <button type="button" class="spend-chip" data-val="1000">1000</button>
+        <button type="button" class="spend-chip" data-val="3000">3000</button>
+        <button type="button" class="spend-chip" data-val="5000">5000</button>
+      </div>
+      <input id="calmSpendInput" class="form-input" type="number" inputmode="numeric" min="100" step="100" value="900" placeholder="自定义打算花的金币" />
+
+      <div class="shock-box">
+        <div id="shockHeadline" class="shock-big">这波抽下去 = 白干 -- 天！</div>
+        <div id="shockDetail" class="shock-sub">请先深呼吸，看看这笔金币的真实代价</div>
+      </div>
+
+      <div class="timer-ring-wrap">
+        <div id="calmTimerNum" class="timer-circle">15</div>
+        <div id="calmTimerHint" style="font-size:12px; color:var(--text-secondary);">冷静倒计时中，别让3秒动画毁了一周努力</div>
+      </div>
+
+      <div id="calmQuoteBox" class="quote-box">
+        “900金币换9个普卡+1个底薪，动画只有3秒，后悔却是一整周。”
+      </div>
+
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px;">
+        <button id="btnResistConfirm" class="btn btn-green" type="button">
+          ✅ 我忍住了！坚决不抽（省下 900 金币）
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自定义二次确认弹窗（绝不使用 alert/confirm） -->
+  <div id="confirmDialog" class="dialog-backdrop">
+    <div class="dialog-box">
+      <div id="dialogTitle" class="dialog-title">确认操作</div>
+      <div id="dialogMsg" class="dialog-msg">确定要执行此操作吗？</div>
+      <div class="btn-row-2" style="margin-bottom:0;">
+        <button id="dialogCancel" class="btn btn-secondary btn-sm" type="button">取消</button>
+        <button id="dialogOk" class="btn btn-danger-outline btn-sm" type="button">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ======================== 常量与状态 ========================
+      const STORAGE_KEY = 'efootball_coin_saver_v1';
+      const TARGET_5W = 50000;
+      const TARGET_7W = 70000;
+
+      const CALM_QUOTES = [
+        '“900金币换9个普卡+1个底薪，动画只有3秒，后悔却是一整周。”',
+        '“忍住这一次，离 5w/7w 保底毕业就更近一步！”',
+        '“卡池天天有，保底不等人，管住手就是净赚！”',
+        '“别人晒欧皇只是幸存者偏差，你点下去大概率是蓝天白云。”',
+        '“今天省下900，明天大包稳稳拿捏心仪神兽！”',
+        '“真正的高手不仅球技稳，攒金币的心态更稳。”'
+      ];
+
+      let state = {
+        records: [], // [{ date: 'YYYY-MM-DD', coins: Number, tag: String, note: String }]
+        savedCoins: 0,
+        resistCount: 0
+      };
+
+      let currentRange = '7';
+      let showTargetLines = false;
+      let displayedBalance = 0;
+      let calmTimerId = null;
+      let calmQuoteId = null;
+      let calmSecondsLeft = 15;
+      let dialogCallback = null;
+
+      // ======================== 工具函数 ========================
+      function todayStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function parseDate(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function diffDays(d1Str, d2Str) {
+        const ms = parseDate(d2Str).getTime() - parseDate(d1Str).getTime();
+        return Math.round(ms / 86400000);
+      }
+
+      function addDaysStr(days) {
+        const d = new Date();
+        d.setDate(d.getDate() + Math.ceil(days));
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function fmtNum(n) {
+        if (!Number.isFinite(n)) return '0';
+        return Math.round(n).toLocaleString('zh-CN');
+      }
+
+      function fmtSigned(n) {
+        if (!Number.isFinite(n)) return '0';
+        const r = Math.round(n);
+        if (r > 0) return '+' + r.toLocaleString('zh-CN');
+        return r.toLocaleString('zh-CN');
+      }
+
+      function getRankInfo(coins) {
+        if (coins >= 70000) return '👑 七万传奇教父';
+        if (coins >= 50000) return '🥇 五万金靴';
+        if (coins >= 30000) return '🛡️ 铁血后腰';
+        if (coins >= 10000) return '⚽ 冷静中场';
+        return '🌱 青训新秀';
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      function openConfirm(title, msg, onOk) {
+        document.getElementById('dialogTitle').textContent = title;
+        document.getElementById('dialogMsg').textContent = msg;
+        dialogCallback = onOk;
+        document.getElementById('confirmDialog').classList.add('open');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirmDialog').classList.remove('open');
+        dialogCallback = null;
+      }
+
+      // ======================== 本地存储 ========================
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.records)) {
+              state.records = parsed.records
+                .filter(r => r && typeof r.date === 'string' && Number.isFinite(Number(r.coins)))
+                .map(r => ({
+                  date: r.date,
+                  coins: Math.max(0, Math.round(Number(r.coins))),
+                  tag: r.tag || '每日签到',
+                  note: r.note || ''
+                }))
+                .sort((a, b) => a.date.localeCompare(b.date));
+              state.savedCoins = Math.max(0, Math.round(Number(parsed.savedCoins) || 0));
+              state.resistCount = Math.max(0, Math.round(Number(parsed.resistCount) || 0));
+            }
+          }
+        } catch (e) {
+          console.error('读取本地数据失败:', e);
+        }
+      }
+
+      function saveState() {
+        try {
+          state.records.sort((a, b) => a.date.localeCompare(b.date));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          showToast('保存失败，请检查浏览器存储空间');
+        }
+      }
+
+      // ======================== 核心数据计算 ========================
+      function computeMetrics() {
+        const recs = state.records;
+        const count = recs.length;
+        if (count === 0) {
+          return {
+            currentCoins: 0,
+            lastDate: null,
+            lastDelta: null,
+            dailyAvg: null,
+            weeklyAvg: null,
+            monthNet: null,
+            spanDays: 0,
+            streakDays: 0,
+            withDeltas: []
+          };
+        }
+
+        const withDeltas = recs.map((r, i) => ({
+          ...r,
+          delta: i === 0 ? 0 : r.coins - recs[i - 1].coins
+        }));
+
+        const latest = withDeltas[count - 1];
+        const first = withDeltas[0];
+        const spanDays = Math.max(0, diffDays(first.date, latest.date));
+
+        let dailyAvg = null;
+        let weeklyAvg = null;
+        if (count >= 2 && spanDays > 0) {
+          const totalNet = latest.coins - first.coins;
+          dailyAvg = totalNet / spanDays;
+          weeklyAvg = dailyAvg * 7;
+        }
+
+        // 近30日历天净增长（以最新记录或今天为基准向前30天）
+        let monthNet = null;
+        if (count >= 2) {
+          const refDate = latest.date;
+          const cutoffMs = parseDate(refDate).getTime() - 30 * 86400000;
+          // 找到窗口内最早的一条记录，或窗口前最近的一条作为基线
+          let baseRec = null;
+          for (let i = count - 1; i >= 0; i--) {
+            if (parseDate(recs[i].date).getTime() <= cutoffMs) {
+              baseRec = recs[i];
+              break;
+            }
+          }
+          if (!baseRec) {
+            baseRec = recs[0];
+          }
+          monthNet = latest.coins - baseRec.coins;
+        }
+
+        // 连续未花金币天数（从最新记录往前数，连续无负增长的记录跨度）
+        let streakDays = 0;
+        if (count === 1) {
+          streakDays = 1;
+        } else {
+          let lastSpendIdx = -1;
+          for (let i = count - 1; i >= 1; i--) {
+            if (withDeltas[i].delta < 0) {
+              lastSpendIdx = i;
+              break;
+            }
+          }
+          if (lastSpendIdx === count - 1) {
+            streakDays = 0;
+          } else if (lastSpendIdx === -1) {
+            streakDays = Math.max(1, diffDays(first.date, latest.date) + 1);
+          } else {
+            streakDays = Math.max(1, diffDays(recs[lastSpendIdx].date, latest.date));
+          }
+        }
+
+        return {
+          currentCoins: latest.coins,
+          lastDate: latest.date,
+          lastDelta: count >= 2 ? latest.delta : null,
+          dailyAvg,
+          weeklyAvg,
+          monthNet,
+          spanDays,
+          streakDays,
+          withDeltas
+        };
+      }
+
+      // ======================== 数字滚动动画 ========================
+      function animateBalance(target) {
+        const el = document.getElementById('heroBalance');
+        const start = displayedBalance;
+        const diff = target - start;
+        if (diff === 0) {
+          el.textContent = fmtNum(target);
+          return;
+        }
+        const duration = 520;
+        const startTime = performance.now();
+        function step(now) {
+          const t = Math.min(1, (now - startTime) / duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          const cur = Math.round(start + diff * ease);
+          el.textContent = fmtNum(cur);
+          if (t < 1) {
+            requestAnimationFrame(step);
+          } else {
+            displayedBalance = target;
+          }
+        }
+        requestAnimationFrame(step);
+      }
+
+      // ======================== 渲染主界面 ========================
+      function renderAll() {
+        const m = computeMetrics();
+
+        // 顶部段位与连胜
+        document.getElementById('rankBadge').textContent = getRankInfo(m.currentCoins);
+        const streakEl = document.getElementById('streakPill');
+        if (m.streakDays === 0 && state.records.length >= 2) {
+          streakEl.textContent = '💔 刚破戒，重新起航';
+          streakEl.classList.add('broken');
+        } else {
+          streakEl.textContent = `🔥 连续 ${m.streakDays} 天未花`;
+          streakEl.classList.remove('broken');
+        }
+
+        // 余额与上次变化
+        animateBalance(m.currentCoins);
+        document.getElementById('lastUpdateText').textContent = m.lastDate ? `最近更新 ${m.lastDate}` : '暂无记录';
+        const deltaEl = document.getElementById('heroLastDelta');
+        if (m.lastDelta === null) {
+          deltaEl.textContent = state.records.length === 1 ? '首次打卡' : '待打卡';
+          deltaEl.className = 'delta-chip zero';
+        } else if (m.lastDelta > 0) {
+          deltaEl.textContent = fmtSigned(m.lastDelta);
+          deltaEl.className = 'delta-chip pos';
+        } else if (m.lastDelta < 0) {
+          deltaEl.textContent = fmtSigned(m.lastDelta);
+          deltaEl.className = 'delta-chip neg';
+        } else {
+          deltaEl.textContent = '+0';
+          deltaEl.className = 'delta-chip zero';
+        }
+
+        // 进度条
+        const pctTotal = Math.min(100, Math.max(0, (m.currentCoins / TARGET_7W) * 100));
+        document.getElementById('progressFill').style.width = pctTotal.toFixed(2) + '%';
+        document.getElementById('node5w').classList.toggle('reached', m.currentCoins >= TARGET_5W);
+        document.getElementById('node7w').classList.toggle('reached', m.currentCoins >= TARGET_7W);
+
+        // 双目标详情与 ETA
+        renderTargetBox(TARGET_5W, m.currentCoins, m.dailyAvg, 'pct5w', 'rem5w', 'eta5w');
+        renderTargetBox(TARGET_7W, m.currentCoins, m.dailyAvg, 'pct7w', 'rem7w', 'eta7w');
+
+        // 荣誉条
+        document.getElementById('homeSavedCoins').textContent = fmtNum(state.savedCoins);
+        document.getElementById('homeResistCount').textContent = state.resistCount;
+
+        // 统计页卡片
+        const dailyEl = document.getElementById('statDailyAvg');
+        const weeklyEl = document.getElementById('statWeeklyAvg');
+        const monthEl = document.getElementById('statMonthNet');
+        if (m.dailyAvg === null) {
+          dailyEl.textContent = '--';
+          dailyEl.className = 'stat-val text-gold';
+          document.getElementById('statDailySub').textContent = '需要至少2天跨度';
+          weeklyEl.textContent = '--';
+          weeklyEl.className = 'stat-val text-gold';
+        } else {
+          dailyEl.textContent = fmtSigned(m.dailyAvg);
+          dailyEl.className = 'stat-val ' + (m.dailyAvg >= 0 ? 'text-green' : 'text-red');
+          document.getElementById('statDailySub').textContent = `基于 ${m.spanDays} 天跨度`;
+          weeklyEl.textContent = fmtSigned(m.weeklyAvg);
+          weeklyEl.className = 'stat-val ' + (m.weeklyAvg >= 0 ? 'text-green' : 'text-red');
+        }
+
+        if (m.monthNet === null) {
+          monthEl.textContent = '--';
+          monthEl.className = 'stat-val text-gold';
+        } else {
+          monthEl.textContent = fmtSigned(m.monthNet);
+          monthEl.className = 'stat-val ' + (m.monthNet >= 0 ? 'text-green' : 'text-red');
+        }
+
+        document.getElementById('statSavedTotal').textContent = fmtNum(state.savedCoins);
+        document.getElementById('statSavedCount').textContent = `成功忍住 ${state.resistCount} 次`;
+
+        // 渲染图表与历史列表
+        renderLineChart(m.withDeltas);
+        renderWeeklyBarChart(m.withDeltas);
+        renderHistoryList(m.withDeltas);
+      }
+
+      function renderTargetBox(target, current, dailyAvg, pctId, remId, etaId) {
+        const pct = Math.min(100, (current / target) * 100);
+        document.getElementById(pctId).textContent = pct.toFixed(1) + '%';
+        const rem = Math.max(0, target - current);
+        const remEl = document.getElementById(remId);
+        const etaEl = document.getElementById(etaId);
+
+        if (rem === 0) {
+          remEl.textContent = '已达成 🎉';
+          remEl.className = 'target-remain text-green';
+          etaEl.textContent = '目标已稳稳收入囊中！';
+          etaEl.className = 'target-eta done';
+          return;
+        }
+
+        remEl.textContent = '差 ' + fmtNum(rem);
+        remEl.className = 'target-remain';
+
+        if (dailyAvg === null) {
+          etaEl.textContent = '记录2天以上开启预测';
+          etaEl.className = 'target-eta';
+        } else if (dailyAvg <= 0) {
+          etaEl.textContent = '⚠️ 当前日均为负或零，管住手才能达成！';
+          etaEl.className = 'target-eta warn';
+        } else {
+          const daysNeed = Math.ceil(rem / dailyAvg);
+          const etaDate = addDaysStr(daysNeed);
+          etaEl.innerHTML = `按当前速度还需 <strong>${daysNeed} 天</strong><br/>预计 ${etaDate}`;
+          etaEl.className = 'target-eta';
+        }
+      }
+
+      // ======================== 纯 SVG 折线/面积图 ========================
+      function renderLineChart(withDeltas) {
+        const wrap = document.getElementById('lineChartWrap');
+        const tooltip = document.getElementById('lineTooltip');
+
+        if (withDeltas.length < 2) {
+          wrap.innerHTML = '<div class="empty-state">至少需要 2 条不同日期的记录<br/>即可生成高清金币增长曲线 📈</div>';
+          tooltip.textContent = '暂无足够数据';
+          return;
+        }
+
+        let data = withDeltas;
+        if (currentRange !== 'all') {
+          const days = Number(currentRange);
+          const latestMs = parseDate(withDeltas[withDeltas.length - 1].date).getTime();
+          const cutoff = latestMs - (days - 1) * 86400000;
+          const filtered = withDeltas.filter(d => parseDate(d.date).getTime() >= cutoff);
+          data = filtered.length >= 2 ? filtered : withDeltas.slice(-2);
+        }
+
+        const W = 340;
+        const H = 195;
+        const padL = 44, padR = 16, padT = 16, padB = 26;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const values = data.map(d => d.coins);
+        let minV = Math.min(...values);
+        let maxV = Math.max(...values);
+
+        if (showTargetLines) {
+          maxV = Math.max(maxV, TARGET_7W);
+        }
+        if (minV === maxV) {
+          minV = Math.max(0, minV - 500);
+          maxV = maxV + 500;
+        } else {
+          const pad = (maxV - minV) * 0.12;
+          minV = Math.max(0, minV - pad);
+          maxV = maxV + pad;
+        }
+
+        const getX = (i) => padL + (i / (data.length - 1)) * plotW;
+        const getY = (v) => padT + (1 - (v - minV) / (maxV - minV)) * plotH;
+
+        const pts = data.map((d, i) => ({ x: getX(i), y: getY(d.coins), d }));
+        const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${pts[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+        // Y轴刻度
+        let gridSvg = '';
+        for (let i = 0; i <= 3; i++) {
+          const v = minV + ((maxV - minV) * i) / 3;
+          const y = getY(v);
+          const label = v >= 10000 ? (v / 10000).toFixed(1) + 'w' : Math.round(v);
+          gridSvg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3"/>`;
+          gridSvg += `<text x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#6b7a93" font-size="9">${label}</text>`;
+        }
+
+        // 目标参考线
+        let targetSvg = '';
+        if (showTargetLines) {
+          [
+            { val: TARGET_5W, color: '#f5c451', text: '5w' },
+            { val: TARGET_7W, color: '#38bdf8', text: '7w' }
+          ].forEach(t => {
+            if (t.val >= minV && t.val <= maxV) {
+              const y = getY(t.val);
+              targetSvg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${t.color}" stroke-width="1.2" stroke-dasharray="4,4" opacity="0.85"/>`;
+              targetSvg += `<text x="${W - padR}" y="${(y - 4).toFixed(1)}" text-anchor="end" fill="${t.color}" font-size="9" font-weight="700">${t.text}</text>`;
+            }
+          });
+        }
+
+        // X轴首尾日期
+        const firstDate = data[0].date.slice(5);
+        const lastDate = data[data.length - 1].date.slice(5);
+        const xLabels = `
+          <text x="${padL}" y="${H - 6}" text-anchor="start" fill="#6b7a93" font-size="9">${firstDate}</text>
+          <text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="#6b7a93" font-size="9">${lastDate}</text>
+        `;
+
+        // 交互节点
+        const dotsSvg = pts.map((p, idx) => `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="10" fill="transparent" class="chart-hit" data-idx="${idx}" style="cursor:pointer;"/>
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${data.length > 20 ? 2.5 : 3.5}" fill="#f5c451" stroke="#0a0e17" stroke-width="1.5" pointer-events="none"/>
+        `).join('');
+
+        wrap.innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="display:block; overflow:visible;">
+            <defs>
+              <linearGradient id="goldAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f5c451" stop-opacity="0.38"/>
+                <stop offset="100%" stop-color="#f5c451" stop-opacity="0.01"/>
+              </linearGradient>
+            </defs>
+            ${gridSvg}
+            ${targetSvg}
+            <path d="${areaPath}" fill="url(#goldAreaGrad)"/>
+            <path d="${linePath}" fill="none" stroke="#f5c451" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            ${xLabels}
+            ${dotsSvg}
+          </svg>
+        `;
+
+        // 绑定节点点击事件
+        wrap.querySelectorAll('.chart-hit').forEach(el => {
+          el.addEventListener('click', () => {
+            const idx = Number(el.getAttribute('data-idx'));
+            const item = data[idx];
+            const deltaColor = item.delta >= 0 ? 'var(--green)' : 'var(--red)';
+            tooltip.innerHTML = `<span>📅 ${item.date}</span><span>总计 <strong style="color:var(--gold)">${fmtNum(item.coins)}</strong> (<strong style="color:${deltaColor}">${fmtSigned(item.delta)}</strong>)</span>`;
+          });
+        });
+      }
+
+      // ======================== 每周增长柱状图 ========================
+      function renderWeeklyBarChart(withDeltas) {
+        const wrap = document.getElementById('weeklyChartWrap');
+        if (withDeltas.length < 2) {
+          wrap.innerHTML = '<div class="empty-state">记录更多天数后，这里将展示每周攒金柱状对比</div>';
+          return;
+        }
+
+        // 按自然周（周一为起始）聚合净增减
+        const weekMap = new Map();
+        for (let i = 1; i < withDeltas.length; i++) {
+          const item = withDeltas[i];
+          const dt = parseDate(item.date);
+          const day = dt.getDay() || 7; // 1..7
+          dt.setDate(dt.getDate() - (day - 1));
+          const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+          weekMap.set(key, (weekMap.get(key) || 0) + item.delta);
+        }
+
+        const weeks = Array.from(weekMap.entries())
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .slice(-6);
+
+        if (weeks.length === 0) {
+          wrap.innerHTML = '<div class="empty-state">暂无周度变化数据</div>';
+          return;
+        }
+
+        const W = 340, H = 155;
+        const padL = 16, padR = 16, padT = 22, padB = 26;
+        const maxAbs = Math.max(100, ...weeks.map(w => Math.abs(w[1])));
+        const zeroY = padT + (H - padT - padB) * 0.62;
+        const maxUpH = zeroY - padT;
+        const maxDownH = (H - padB) - zeroY;
+        const slotW = (W - padL - padR) / weeks.length;
+        const barW = Math.min(28, slotW * 0.56);
+
+        let barsSvg = `<line x1="${padL}" y1="${zeroY}" x2="${W - padR}" y2="${zeroY}" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>`;
+
+        weeks.forEach(([wk, val], i) => {
+          const cx = padL + slotW * i + slotW / 2;
+          const x = cx - barW / 2;
+          const isPos = val >= 0;
+          const h = isPos
+            ? Math.max(3, (val / maxAbs) * maxUpH)
+            : Math.max(3, (Math.abs(val) / maxAbs) * maxDownH);
+          const y = isPos ? zeroY - h : zeroY;
+          const color = isPos ? '#00e5a3' : '#ff4d6d';
+          const valText = fmtSigned(val);
+          const labelY = isPos ? y - 5 : y + h + 11;
+
+          barsSvg += `
+            <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${color}" opacity="0.9"/>
+            <text x="${cx.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" fill="${color}" font-size="9" font-weight="700">${valText}</text>
+            <text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#7c8ba3" font-size="9">${wk.slice(5)}</text>
+          `;
+        });
+
+        wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="auto" style="display:block;">${barsSvg}</svg>`;
+      }
+
+      // ======================== 历史明细列表 ========================
+      function renderHistoryList(withDeltas) {
+        const listEl = document.getElementById('recordList');
+        document.getElementById('recordCountLabel').textContent = `${withDeltas.length} 条记录`;
+
+        if (withDeltas.length === 0) {
+          listEl.innerHTML = '<div class="empty-state">还没有打卡记录哦，点击首页「记录今日金币」或上方「载入30天模拟数据」开始吧！</div>';
+          return;
+        }
+
+        const reversed = [...withDeltas].reverse();
+        listEl.innerHTML = reversed.map((item, idx) => {
+          const isFirstEver = idx === reversed.length - 1;
+          let deltaHtml = '<span class="delta-chip zero">初始</span>';
+          if (!isFirstEver) {
+            const cls = item.delta > 0 ? 'pos' : (item.delta < 0 ? 'neg' : 'zero');
+            deltaHtml = `<span class="delta-chip ${cls}">${fmtSigned(item.delta)}</span>`;
+          }
+          return `
+            <div class="record-item">
+              <div class="record-left">
+                <div class="record-date-row">
+                  <span class="record-date">${item.date}</span>
+                  <span class="record-tag">${escapeHtml(item.tag)}</span>
+                  ${deltaHtml}
+                </div>
+                ${item.note ? `<div class="record-note">${escapeHtml(item.note)}</div>` : ''}
+              </div>
+              <div class="record-right">
+                <div class="record-total">${fmtNum(item.coins)}</div>
+                <div class="record-actions">
+                  <button type="button" class="icon-btn edit-rec" data-date="${item.date}">编辑</button>
+                  <button type="button" class="icon-btn del del-rec" data-date="${item.date}">删除</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.edit-rec').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const rec = state.records.find(r => r.date === btn.dataset.date);
+            if (rec) openRecordModal(rec);
+          });
+        });
+
+        listEl.querySelectorAll('.del-rec').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const d = btn.dataset.date;
+            openConfirm('删除记录', `确定要删除 ${d} 的打卡记录吗？`, () => {
+              state.records = state.records.filter(r => r.date !== d);
+              saveState();
+              renderAll();
+              showToast('已删除记录');
+            });
+          });
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+      }
+
+      // ======================== 打卡抽屉逻辑 ========================
+      function openRecordModal(editRec = null) {
+        const modal = document.getElementById('recordModal');
+        const dateInput = document.getElementById('inputDate');
+        const coinsInput = document.getElementById('inputCoins');
+        const noteInput = document.getElementById('inputNote');
+
+        if (editRec) {
+          document.getElementById('sheetTitleText').textContent = '编辑历史记录';
+          dateInput.value = editRec.date;
+          coinsInput.value = editRec.coins;
+          noteInput.value = editRec.note || '';
+          selectTagChip(editRec.tag || '每日签到');
+        } else {
+          document.getElementById('sheetTitleText').textContent = '记录今日金币';
+          dateInput.value = todayStr();
+          const last = state.records[state.records.length - 1];
+          coinsInput.value = last ? last.coins : '';
+          noteInput.value = '';
+          selectTagChip('每日签到');
+        }
+
+        updateLiveDiffPreview();
+        modal.classList.add('open');
+        setTimeout(() => coinsInput.focus(), 120);
+      }
+
+      function selectTagChip(tagName) {
+        document.querySelectorAll('#tagChips .tag-chip').forEach(c => {
+          c.classList.toggle('active', c.dataset.tag === tagName);
+        });
+      }
+
+      function getSelectedTag() {
+        const active = document.querySelector('#tagChips .tag-chip.active');
+        return active ? active.dataset.tag : '每日签到';
+      }
+
+      function updateLiveDiffPreview() {
+        const dateVal = document.getElementById('inputDate').value;
+        const coinsVal = Number(document.getElementById('inputCoins').value);
+        const preview = document.getElementById('liveDiffPreview');
+
+        if (!dateVal || !Number.isFinite(coinsVal) || document.getElementById('inputCoins').value === '') {
+          preview.textContent = '--';
+          preview.className = 'text-gold';
+          return;
+        }
+
+        // 找到该日期之前的最近一条记录
+        const prevRecs = state.records.filter(r => r.date < dateVal);
+        if (prevRecs.length === 0) {
+          preview.textContent = '作为起始记录';
+          preview.className = 'text-gold';
+          return;
+        }
+        const prev = prevRecs[prevRecs.length - 1];
+        const diff = Math.round(coinsVal) - prev.coins;
+        preview.textContent = `${fmtSigned(diff)} 金币（较 ${prev.date}）`;
+        preview.className = diff > 0 ? 'text-green' : (diff < 0 ? 'text-red' : 'text-gold');
+      }
+
+      function handleSaveRecord() {
+        const date = document.getElementById('inputDate').value;
+        const rawCoins = document.getElementById('inputCoins').value;
+        const coins = Math.round(Number(rawCoins));
+        const tag = getSelectedTag();
+        const note = document.getElementById('inputNote').value.trim();
+
+        if (!date) {
+          showToast('请选择日期');
+          return;
+        }
+        if (rawCoins === '' || !Number.isFinite(coins) || coins < 0) {
+          showToast('请输入有效的非负金币数');
+          return;
+        }
+
+        const prevRecs = state.records.filter(r => r.date < date);
+        const prevCoins = prevRecs.length ? prevRecs[prevRecs.length - 1].coins : null;
+
+        const existingIdx = state.records.findIndex(r => r.date === date);
+        const recordObj = { date, coins, tag, note };
+        if (existingIdx >= 0) {
+          state.records[existingIdx] = recordObj;
+        } else {
+          state.records.push(recordObj);
+        }
+
+        saveState();
+        document.getElementById('recordModal').classList.remove('open');
+        renderAll();
+
+        if (prevCoins !== null && coins > prevCoins) {
+          launchParticles('gold');
+          showToast(`🎉 打卡成功！净增 ${fmtSigned(coins - prevCoins)} 金币`);
+        } else if (prevCoins !== null && coins < prevCoins) {
+          showToast(`⚠️ 金币减少了 ${fmtNum(prevCoins - coins)}，下次手痒记得进冷静室！`);
+        } else {
+          showToast('✅ 打卡已保存');
+        }
+      }
+
+      // ======================== 手痒冷静室逻辑 ========================
+      function openCalmRoom() {
+        const overlay = document.getElementById('calmOverlay');
+        overlay.classList.add('open');
+        updateCalmSimulation();
+
+        calmSecondsLeft = 15;
+        updateCalmTimerUI();
+        clearInterval(calmTimerId);
+        calmTimerId = setInterval(() => {
+          calmSecondsLeft--;
+          if (calmSecondsLeft <= 0) {
+            calmSecondsLeft = 0;
+            clearInterval(calmTimerId);
+          }
+          updateCalmTimerUI();
+        }, 1000);
+
+        let qIdx = Math.floor(Math.random() * CALM_QUOTES.length);
+        document.getElementById('calmQuoteBox').textContent = CALM_QUOTES[qIdx];
+        clearInterval(calmQuoteId);
+        calmQuoteId = setInterval(() => {
+          qIdx = (qIdx + 1) % CALM_QUOTES.length;
+          document.getElementById('calmQuoteBox').textContent = CALM_QUOTES[qIdx];
+        }, 4200);
+      }
+
+      function closeCalmRoom() {
+        document.getElementById('calmOverlay').classList.remove('open');
+        clearInterval(calmTimerId);
+        clearInterval(calmQuoteId);
+      }
+
+      function updateCalmTimerUI() {
+        const numEl = document.getElementById('calmTimerNum');
+        const hintEl = document.getElementById('calmTimerHint');
+        numEl.textContent = calmSecondsLeft;
+        if (calmSecondsLeft === 0) {
+          numEl.style.borderTopColor = 'var(--green)';
+          numEl.style.color = 'var(--green)';
+          hintEl.textContent = '✨ 15秒冷静完成！你已经战胜了冲动！';
+        } else {
+          numEl.style.borderTopColor = 'var(--gold)';
+          numEl.style.color = 'var(--gold)';
+          hintEl.textContent = '冷静倒计时中，别让3秒动画毁了一周努力';
+        }
+      }
+
+      function updateCalmSimulation() {
+        const spend = Math.max(0, Math.round(Number(document.getElementById('calmSpendInput').value) || 0));
+        const m = computeMetrics();
+        const headEl = document.getElementById('shockHeadline');
+        const detailEl = document.getElementById('shockDetail');
+        const confirmBtn = document.getElementById('btnResistConfirm');
+
+        confirmBtn.textContent = `✅ 我忍住了！坚决不抽（省下 ${fmtNum(spend)} 金币）`;
+
+        if (spend <= 0) {
+          headEl.textContent = '请输入打算花的金币数';
+          detailEl.textContent = '不花一分钱，就是最大的胜利！';
+          return;
+        }
+
+        if (m.dailyAvg && m.dailyAvg > 0) {
+          const wastedDays = (spend / m.dailyAvg).toFixed(1);
+          headEl.textContent = `这波抽下去 = 白干 ${wastedDays} 天！`;
+          detailEl.textContent = `按你当前日均 +${fmtNum(m.dailyAvg)} 金币的速度，你的 5w 目标将被直接推迟 ${Math.ceil(spend / m.dailyAvg)} 天！`;
+        } else {
+          const estDays = (spend / 150).toFixed(1);
+          headEl.textContent = `这波抽下去 ≈ 蒸发 ${estDays} 天日常收益！`;
+          detailEl.textContent = `（按实况常规日均150金币估算）现在停手，还能稳稳守住本金！`;
+        }
+      }
+
+      function handleResistConfirm() {
+        const spend = Math.max(0, Math.round(Number(document.getElementById('calmSpendInput').value) || 0));
+        if (spend > 0) {
+          state.savedCoins += spend;
+          state.resistCount += 1;
+          saveState();
+          renderAll();
+        }
+        closeCalmRoom();
+        launchParticles('celebrate');
+        showToast(`🏆 太强了！成功忍住，累计已省下 ${fmtNum(state.savedCoins)} 金币！`);
+      }
+
+      // ======================== 粒子动效（无外部库） ========================
+      function launchParticles(mode) {
+        const canvas = document.getElementById('fxCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = mode === 'celebrate'
+          ? ['#f5c451', '#00e5a3', '#38bdf8', '#ffe28a', '#ffffff']
+          : ['#f5c451', '#ffe28a', '#00e5a3'];
+
+        const particles = Array.from({ length: mode === 'celebrate' ? 68 : 34 }, () => ({
+          x: canvas.width * (0.2 + Math.random() * 0.6),
+          y: mode === 'celebrate' ? canvas.height * 0.35 : canvas.height * 0.55,
+          vx: (Math.random() - 0.5) * 9,
+          vy: -4 - Math.random() * 8,
+          size: 4 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.2
+        }));
+
+        let frame = 0;
+        function tick() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          let alive = false;
+          particles.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.28;
+            p.rot += p.vrot;
+            p.alpha -= 0.015;
+            if (p.alpha > 0) {
+              alive = true;
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, p.alpha);
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+              ctx.restore();
+            }
+          });
+          frame++;
+          if (alive && frame < 120) {
+            requestAnimationFrame(tick);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // ======================== 模拟数据 & 备份恢复 ========================
+      function loadDemoData() {
+        openConfirm('载入30天模拟数据', '这将覆盖当前已有数据，生成一份逼真的30天实况攒金记录以便体验所有图表，是否继续？', () => {
+          const demo = [];
+          let coins = 24200;
+          const tags = ['每日签到', '活动奖励', '排位/天梯', '补偿福利'];
+          for (let i = 29; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            let tag = tags[i % tags.length];
+            let note = '';
+            if (i < 29) {
+              if (i === 18) {
+                coins -= 900;
+                tag = '手痒抽卡';
+                note = '没忍住抽了一发十连，下次一定管住手';
+              } else {
+                const gain = [100, 150, 200, 350, 500, 250, 150][i % 7];
+                coins += gain;
+                if (gain >= 350) note = '天梯/活动大丰收';
+              }
+            }
+            demo.push({ date: dateStr, coins, tag, note });
+          }
+          state.records = demo;
+          state.savedCoins = 4800;
+          state.resistCount = 4;
+          saveState();
+          renderAll();
+          launchParticles('gold');
+          showToast('✨ 已载入30天模拟攒金数据');
+        });
+      }
+
+      function exportJsonFile() {
+        const dataStr = JSON.stringify(state, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `efootball-coins-backup-${todayStr()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已触发 JSON 备份文件下载');
+      }
+
+      function copyBackupCode() {
+        const code = JSON.stringify(state);
+        const ta = document.getElementById('backupInput');
+        ta.value = code;
+        ta.select();
+        ta.setSelectionRange(0, code.length);
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (e) {
+          ok = false;
+        }
+        if (ok) {
+          showToast('📋 备份码已复制到剪贴板！');
+        } else {
+          showToast('已填入下方输入框，请手动全选复制');
+        }
+      }
+
+      function restoreFromBackup() {
+        const raw = document.getElementById('backupInput').value.trim();
+        if (!raw) {
+          showToast('请先粘贴备份码');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.records)) {
+            throw new Error('格式不正确');
+          }
+          state.records = parsed.records
+            .filter(r => r && typeof r.date === 'string' && Number.isFinite(Number(r.coins)))
+            .map(r => ({
+              date: r.date,
+              coins: Math.max(0, Math.round(Number(r.coins))),
+              tag: r.tag || '每日签到',
+              note: r.note || ''
+            }))
+            .sort((a, b) => a.date.localeCompare(b.date));
+          state.savedCoins = Math.max(0, Math.round(Number(parsed.savedCoins) || 0));
+          state.resistCount = Math.max(0, Math.round(Number(parsed.resistCount) || 0));
+          saveState();
+          renderAll();
+          showToast('✅ 数据恢复成功！');
+        } catch (e) {
+          showToast('❌ 备份码格式无效，请检查是否完整');
+        }
+      }
+
+      // ======================== 事件绑定 ========================
+      function bindEvents() {
+        // 底部导航切换
+        document.querySelectorAll('.nav-item').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b === btn));
+            document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + tab).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        // 打卡抽屉
+        document.getElementById('btnOpenRecord').addEventListener('click', () => openRecordModal());
+        document.getElementById('btnCloseRecord').addEventListener('click', () => {
+          document.getElementById('recordModal').classList.remove('open');
+        });
+        document.getElementById('recordModal').addEventListener('click', (e) => {
+          if (e.target.id === 'recordModal') e.currentTarget.classList.remove('open');
+        });
+        document.getElementById('inputDate').addEventListener('change', updateLiveDiffPreview);
+        document.getElementById('inputCoins').addEventListener('input', updateLiveDiffPreview);
+        document.querySelectorAll('#tagChips .tag-chip').forEach(c => {
+          c.addEventListener('click', () => selectTagChip(c.dataset.tag));
+        });
+        document.getElementById('btnSaveRecord').addEventListener('click', handleSaveRecord);
+
+        // 手痒冷静室
+        document.getElementById('btnOpenCalm').addEventListener('click', openCalmRoom);
+        document.getElementById('btnCloseCalm').addEventListener('click', closeCalmRoom);
+        document.querySelectorAll('#spendChips .spend-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#spendChips .spend-chip').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('calmSpendInput').value = btn.dataset.val;
+            updateCalmSimulation();
+          });
+        });
+        document.getElementById('calmSpendInput').addEventListener('input', () => {
+          document.querySelectorAll('#spendChips .spend-chip').forEach(b => b.classList.remove('active'));
+          updateCalmSimulation();
+        });
+        document.getElementById('btnResistConfirm').addEventListener('click', handleResistConfirm);
+
+        // 图表筛选
+        document.querySelectorAll('#rangeSeg .seg-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#rangeSeg .seg-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentRange = btn.dataset.range;
+            renderAll();
+          });
+        });
+        document.getElementById('toggleTargetLines').addEventListener('change', (e) => {
+          showTargetLines = e.target.checked;
+          renderAll();
+        });
+
+        // 记录与备份
+        document.getElementById('btnLoadDemo').addEventListener('click', loadDemoData);
+        document.getElementById('btnClearAll').addEventListener('click', () => {
+          openConfirm('清空所有数据', '确定要清空全部打卡记录和防剁手统计吗？此操作不可撤销。', () => {
+            state = { records: [], savedCoins: 0, resistCount: 0 };
+            saveState();
+            renderAll();
+            showToast('已清空所有数据');
+          });
+        });
+        document.getElementById('btnExportJson').addEventListener('click', exportJsonFile);
+        document.getElementById('btnCopyBackup').addEventListener('click', copyBackupCode);
+        document.getElementById('btnRestoreBackup').addEventListener('click', restoreFromBackup);
+
+        // 确认弹窗
+        document.getElementById('dialogCancel').addEventListener('click', closeConfirm);
+        document.getElementById('dialogOk').addEventListener('click', () => {
+          const cb = dialogCallback;
+          closeConfirm();
+          if (cb) cb();
+        });
+      }
+
+      // ======================== 初始化 ========================
+      window.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        bindEvents();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
